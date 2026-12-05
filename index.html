@@ -719,12 +719,18 @@
                 </div>
 
                 <!-- Transfer / PromptPay Info Section -->
-                <div id="transfer-payment-section" class="hidden p-4 bg-indigo-50 border border-indigo-100 rounded-2xl text-center space-y-2">
+                <div id="transfer-payment-section" class="hidden p-4 bg-indigo-50 border border-indigo-100 rounded-2xl text-center space-y-3">
                     <div id="checkout-qr-container" class="w-40 h-40 mx-auto bg-white rounded-2xl shadow-sm flex items-center justify-center text-indigo-600 text-4xl overflow-hidden border border-indigo-100">
                         <i class="fa-solid fa-qrcode"></i>
                     </div>
                     <div class="text-sm font-bold text-indigo-900">พร้อมเพย์ (PromptPay)</div>
                     <div id="checkout-promptpay-id" class="text-base font-mono font-bold text-indigo-700 bg-white py-1.5 px-3 rounded-lg inline-block border border-indigo-200">081-234-5678</div>
+                    <div class="pt-1">
+                        <button type="button" onclick="playTransferPaidAlert()"
+                            class="w-full py-2.5 px-3 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-xl text-xs font-bold shadow-xs transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-bell text-emerald-600"></i> เล่นเสียงยืนยันรับเงินโอนแล้ว (ทดสอบ/แจ้งเตือน)
+                        </button>
+                    </div>
                     <p class="text-xs text-indigo-600">ตรวจสอบสลิปการโอนเงินให้เรียบร้อยก่อนกดยืนยัน</p>
                 </div>
 
@@ -894,13 +900,37 @@
 
     <!-- 4. Restock / Stock Adjustment Modal -->
     <div id="modal-restock" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
             <div class="p-5 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="font-bold text-lg text-slate-900">รับสินค้าเข้า / ปรับยอดสต๊อก</h3>
                 <button onclick="closeModal('modal-restock')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
-            <form onsubmit="submitStockAdjustment(event)" class="p-5 space-y-4">
+            <form onsubmit="submitStockAdjustment(event)" class="p-5 space-y-4 overflow-y-auto text-sm">
                 <input type="hidden" id="restock-prod-id">
+
+                <!-- ช่องสแกนบาร์โค้ดรับสินค้าเข้า -->
+                <div class="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-3 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="restock-barcode-input" class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-barcode text-blue-600"></i> สแกนบาร์โค้ดรับเข้า / สลับสินค้า
+                        </label>
+                        <span class="text-[11px] text-blue-600 font-medium">กด Enter หรือกรอกรหัส</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="restock-barcode-input"
+                            oninput="handleRestockBarcodeInput(this.value)"
+                            onkeydown="handleRestockBarcodeKeydown(event)"
+                            placeholder="สแกนบาร์โค้ดชิ้น / แพ็ค / ลัง..."
+                            autocomplete="off"
+                            class="flex-1 min-w-0 px-3 py-2 bg-white border border-blue-200 rounded-xl text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button type="button" onclick="clearRestockBarcodeInput()" title="ล้างช่องสแกน"
+                            class="px-2.5 py-2 bg-white hover:bg-slate-100 text-slate-500 border border-slate-200 rounded-xl text-xs transition shrink-0">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div id="restock-scan-status" class="text-[11px] text-blue-700 min-h-[16px]">พร้อมสแกนบาร์โค้ดสินค้า</div>
+                </div>
+
                 <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <div id="restock-prod-name" class="font-bold text-slate-800">ชื่อสินค้า</div>
                     <div id="restock-current-stock" class="text-xs text-slate-500 mt-0.5">คงเหลือปัจจุบัน: 0 ชิ้น</div>
@@ -915,9 +945,46 @@
                     </select>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">จำนวน (ชิ้น) *</label>
-                    <input type="number" id="restock-qty" min="1" required placeholder="ระบุจำนวน" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-base font-bold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">ระบุจำนวนตามหน่วย *</span>
+                        <span class="text-[11px] text-slate-400">กรอกอย่างน้อย 1 ช่อง</span>
+                    </div>
+
+                    <!-- ลัง -->
+                    <div id="restock-box-row" class="flex items-center justify-between gap-2 bg-white p-2 rounded-xl border border-slate-200">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 text-xs font-bold w-14 text-center shrink-0">ลัง</span>
+                            <span id="restock-box-meta" class="text-[11px] text-slate-500 truncate">ยังไม่ได้ตั้งค่าชิ้น/ลัง</span>
+                        </div>
+                        <input type="number" id="restock-box-qty" min="0" oninput="updateRestockTotalPreview()" placeholder="0"
+                            class="w-24 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <!-- แพ็ค -->
+                    <div id="restock-pack-row" class="flex items-center justify-between gap-2 bg-white p-2 rounded-xl border border-slate-200">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold w-14 text-center shrink-0">แพ็ค</span>
+                            <span id="restock-pack-meta" class="text-[11px] text-slate-500 truncate">ยังไม่ได้ตั้งค่าชิ้น/แพ็ค</span>
+                        </div>
+                        <input type="number" id="restock-pack-qty" min="0" oninput="updateRestockTotalPreview()" placeholder="0"
+                            class="w-24 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <!-- ชิ้น -->
+                    <div class="flex items-center justify-between gap-2 bg-white p-2 rounded-xl border border-slate-200">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="px-2 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold w-14 text-center shrink-0">ชิ้น</span>
+                            <span class="text-[11px] text-slate-500 truncate">หน่วยย่อย (1 ชิ้น)</span>
+                        </div>
+                        <input type="number" id="restock-qty" min="0" oninput="updateRestockTotalPreview()" placeholder="0"
+                            class="w-24 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-right focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div class="pt-1.5 border-t border-slate-200/80 flex items-center justify-between text-xs">
+                        <span id="restock-breakdown-text" class="text-slate-500 truncate pr-2">รวมทั้งหมด</span>
+                        <span id="restock-total-pieces" class="font-bold text-blue-700 shrink-0">0 ชิ้น</span>
+                    </div>
                 </div>
 
                 <div>
@@ -2003,6 +2070,20 @@
             }
         }
 
+        function speakTransferPaidAlert(amount = null) {
+            playBeep('success');
+            if (amount !== null && !isNaN(Number(amount)) && Number(amount) > 0) {
+                const num = Number(amount);
+                const whole = Math.floor(num);
+                const satang = Math.round((num - whole) * 100);
+                let spoken = whole.toLocaleString('th-TH') + ' บาท';
+                if (satang > 0) spoken += ` ${satang} สตางค์`;
+                speakThai(`รับเงินโอนเรียบร้อยแล้วค่ะ ยอด ${spoken} ค่ะ`);
+            } else {
+                speakThai('รับเงินโอนเรียบร้อยแล้วค่ะ');
+            }
+        }
+
         function completeSale() {
             const totals = getCartTotals();
             const received = currentPaymentMethod === 'cash' 
@@ -2056,11 +2137,11 @@
             closeModal('modal-checkout');
             clearCart();
             renderPosProducts();
-            playBeep('success');
             if (currentPaymentMethod === 'cash') {
+                playBeep('success');
                 speakChangeAmount(change);
             } else {
-                speakThai('รับชำระเงินเรียบร้อยแล้วค่ะ');
+                speakTransferPaidAlert(totals.grandTotal);
             }
             showToast('บันทึกการขายสำเร็จ!', 'success');
 
@@ -2468,33 +2549,231 @@
         }
 
         // Restock / Adjustment
-        function openRestockModal(productId) {
-            const p = appData.products.find(item => item.id === productId);
+        function findProductByBarcodeForRestock(code) {
+            const trimmed = String(code || '').trim().toLowerCase();
+            if (!trimmed) return null;
+
+            for (const p of appData.products) {
+                if (p.boxBarcode && p.boxBarcode.toLowerCase() === trimmed) {
+                    return { product: p, unitType: 'box' };
+                }
+                if (p.packBarcode && p.packBarcode.toLowerCase() === trimmed) {
+                    return { product: p, unitType: 'pack' };
+                }
+                if (p.barcode && p.barcode.toLowerCase() === trimmed) {
+                    return { product: p, unitType: 'piece' };
+                }
+            }
+            return null;
+        }
+
+        function applyProductToRestockFields(p, focusUnit = null, incrementUnit = false) {
             if (!p) return;
             document.getElementById('restock-prod-id').value = p.id;
             document.getElementById('restock-prod-name').textContent = `${p.icon || '📦'} ${p.name}`;
-            document.getElementById('restock-current-stock').textContent = `คงเหลือปัจจุบัน: ${p.stock} ชิ้น`;
+
+            const unitHints = [];
+            if (p.boxQty > 0) unitHints.push(`1 ลัง = ${p.boxQty} ชิ้น`);
+            if (p.packQty > 0) unitHints.push(`1 แพ็ค = ${p.packQty} ชิ้น`);
+            const hintSuffix = unitHints.length > 0 ? ` (${unitHints.join(' • ')})` : '';
+            document.getElementById('restock-current-stock').textContent = `คงเหลือปัจจุบัน: ${p.stock} ชิ้น${hintSuffix}`;
+
+            const boxInput = document.getElementById('restock-box-qty');
+            const packInput = document.getElementById('restock-pack-qty');
+            const pieceInput = document.getElementById('restock-qty');
+            const boxMeta = document.getElementById('restock-box-meta');
+            const packMeta = document.getElementById('restock-pack-meta');
+
+            if (p.boxQty > 0) {
+                boxInput.disabled = false;
+                boxInput.placeholder = '0';
+                boxMeta.textContent = `${p.boxQty} ชิ้น / ลัง`;
+            } else {
+                boxInput.disabled = true;
+                boxInput.value = '';
+                boxInput.placeholder = '-';
+                boxMeta.textContent = 'ยังไม่ได้ตั้งค่าชิ้น/ลัง';
+            }
+
+            if (p.packQty > 0) {
+                packInput.disabled = false;
+                packInput.placeholder = '0';
+                packMeta.textContent = `${p.packQty} ชิ้น / แพ็ค`;
+            } else {
+                packInput.disabled = true;
+                packInput.value = '';
+                packInput.placeholder = '-';
+                packMeta.textContent = 'ยังไม่ได้ตั้งค่าชิ้น/แพ็ค';
+            }
+
+            if (incrementUnit && focusUnit) {
+                if (focusUnit === 'box' && !boxInput.disabled) {
+                    boxInput.value = (parseInt(boxInput.value) || 0) + 1;
+                } else if (focusUnit === 'pack' && !packInput.disabled) {
+                    packInput.value = (parseInt(packInput.value) || 0) + 1;
+                } else {
+                    pieceInput.value = (parseInt(pieceInput.value) || 0) + 1;
+                }
+            }
+
+            updateRestockTotalPreview();
+        }
+
+        function handleRestockBarcodeInput(val) {
+            const statusEl = document.getElementById('restock-scan-status');
+            const trimmed = String(val || '').trim();
+            if (!statusEl) return;
+
+            if (!trimmed) {
+                statusEl.className = 'text-[11px] text-blue-700 min-h-[16px]';
+                statusEl.textContent = 'พร้อมสแกนบาร์โค้ดสินค้า';
+                return;
+            }
+
+            const match = findProductByBarcodeForRestock(trimmed);
+            if (match) {
+                const unitName = match.unitType === 'box' ? 'ลัง' : match.unitType === 'pack' ? 'แพ็ค' : 'ชิ้น';
+                statusEl.className = 'text-[11px] text-emerald-700 font-semibold min-h-[16px]';
+                statusEl.textContent = `พบบาร์โค้ดหน่วย "${unitName}": ${match.product.name}`;
+            } else {
+                statusEl.className = 'text-[11px] text-amber-700 min-h-[16px]';
+                statusEl.textContent = `กำลังค้นหารหัสบาร์โค้ด "${trimmed}"...`;
+            }
+        }
+
+        function handleRestockBarcodeKeydown(e) {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            const inputEl = document.getElementById('restock-barcode-input');
+            const statusEl = document.getElementById('restock-scan-status');
+            const code = (inputEl ? inputEl.value : '').trim();
+            if (!code) return;
+
+            const match = findProductByBarcodeForRestock(code);
+            if (!match) {
+                playBeep('error');
+                if (statusEl) {
+                    statusEl.className = 'text-[11px] text-red-600 font-semibold min-h-[16px]';
+                    statusEl.textContent = `ไม่พบบาร์โค้ด "${code}" ในระบบสินค้า`;
+                }
+                showToast(`ไม่พบบาร์โค้ด "${code}"`, 'error');
+                return;
+            }
+
+            const currentProdId = document.getElementById('restock-prod-id').value;
+            const isSameProduct = currentProdId === match.product.id;
+
+            if (!isSameProduct) {
+                document.getElementById('restock-box-qty').value = '';
+                document.getElementById('restock-pack-qty').value = '';
+                document.getElementById('restock-qty').value = '';
+            }
+
+            applyProductToRestockFields(match.product, match.unitType, true);
+            playBeep('scan');
+
+            const unitName = match.unitType === 'box' ? 'ลัง' : match.unitType === 'pack' ? 'แพ็ค' : 'ชิ้น';
+            if (statusEl) {
+                statusEl.className = 'text-[11px] text-emerald-700 font-semibold min-h-[16px]';
+                statusEl.textContent = `เพิ่ม 1 ${unitName} ของ "${match.product.name}" แล้ว (สแกนซ้ำเพื่อบวกเพิ่มได้)`;
+            }
+
+            if (inputEl) {
+                inputEl.value = '';
+                inputEl.focus();
+            }
+        }
+
+        function clearRestockBarcodeInput() {
+            const inputEl = document.getElementById('restock-barcode-input');
+            if (inputEl) {
+                inputEl.value = '';
+                inputEl.focus();
+            }
+            handleRestockBarcodeInput('');
+        }
+
+        function getRestockUnitsCalculation(prod) {
+            const boxQty = Math.max(0, parseInt(document.getElementById('restock-box-qty').value) || 0);
+            const packQty = Math.max(0, parseInt(document.getElementById('restock-pack-qty').value) || 0);
+            const pieceQty = Math.max(0, parseInt(document.getElementById('restock-qty').value) || 0);
+
+            const boxMult = (prod && prod.boxQty > 0) ? parseInt(prod.boxQty) : 0;
+            const packMult = (prod && prod.packQty > 0) ? parseInt(prod.packQty) : 0;
+
+            const boxPieces = boxQty * boxMult;
+            const packPieces = packQty * packMult;
+            const totalPieces = boxPieces + packPieces + pieceQty;
+
+            const parts = [];
+            if (boxQty > 0) parts.push(boxMult > 0 ? `${boxQty} ลัง (${boxPieces} ชิ้น)` : `${boxQty} ลัง`);
+            if (packQty > 0) parts.push(packMult > 0 ? `${packQty} แพ็ค (${packPieces} ชิ้น)` : `${packQty} แพ็ค`);
+            if (pieceQty > 0) parts.push(`${pieceQty} ชิ้น`);
+
+            return {
+                boxQty,
+                packQty,
+                pieceQty,
+                boxMult,
+                packMult,
+                totalPieces,
+                breakdownLabel: parts.join(' + ')
+            };
+        }
+
+        function updateRestockTotalPreview() {
+            const prodId = document.getElementById('restock-prod-id').value;
+            const prod = appData.products.find(p => p.id === prodId);
+            const calc = getRestockUnitsCalculation(prod);
+            const totalEl = document.getElementById('restock-total-pieces');
+            const breakdownEl = document.getElementById('restock-breakdown-text');
+            if (!totalEl || !breakdownEl) return;
+
+            totalEl.textContent = `${calc.totalPieces.toLocaleString('th-TH')} ชิ้น`;
+            breakdownEl.textContent = calc.breakdownLabel ? `รวม: ${calc.breakdownLabel}` : 'กรอกจำนวนลัง แพ็ค หรือชิ้น';
+        }
+
+        function openRestockModal(productId) {
+            const p = appData.products.find(item => item.id === productId);
+            if (!p) return;
+
+            document.getElementById('restock-box-qty').value = '';
+            document.getElementById('restock-pack-qty').value = '';
             document.getElementById('restock-qty').value = '';
             document.getElementById('restock-note').value = '';
+
+            const barcodeInput = document.getElementById('restock-barcode-input');
+            if (barcodeInput) barcodeInput.value = '';
+            handleRestockBarcodeInput('');
+
+            applyProductToRestockFields(p, null, false);
             openModal('modal-restock');
+            setTimeout(() => {
+                if (barcodeInput) barcodeInput.focus();
+            }, 80);
         }
 
         function submitStockAdjustment(e) {
             e.preventDefault();
             const prodId = document.getElementById('restock-prod-id').value;
             const type = document.getElementById('restock-type').value;
-            const qty = parseInt(document.getElementById('restock-qty').value) || 0;
             const note = document.getElementById('restock-note').value.trim();
 
             const prod = appData.products.find(p => p.id === prodId);
-            if (!prod || qty <= 0) return;
+            if (!prod) return;
 
-            let delta = qty;
+            const calc = getRestockUnitsCalculation(prod);
+            if (calc.totalPieces <= 0) {
+                showToast('กรุณาระบุจำนวนลัง แพ็ค หรือชิ้นอย่างน้อย 1 หน่วย', 'warning');
+                return;
+            }
+
+            let delta = calc.totalPieces;
             let logType = 'IN';
             let defaultNote = 'รับสินค้าเข้าสต๊อก';
 
             if (type === 'ADJUST_SUB') {
-                delta = -qty;
+                delta = -calc.totalPieces;
                 logType = 'ADJUST';
                 defaultNote = 'ปรับลดสต๊อก / ชำรุด';
             } else if (type === 'ADJUST_ADD') {
@@ -2503,6 +2782,8 @@
             }
 
             prod.stock = Math.max(0, prod.stock + delta);
+            const combinedNote = [calc.breakdownLabel ? `[${calc.breakdownLabel}]` : '', note || defaultNote].filter(Boolean).join(' ');
+
             appData.stockLogs.unshift({
                 id: 'log_' + Date.now(),
                 date: new Date().toISOString(),
@@ -2511,14 +2792,14 @@
                 type: logType,
                 qty: delta,
                 balanceAfter: prod.stock,
-                note: note || defaultNote
+                note: combinedNote
             });
 
             saveData();
             closeModal('modal-restock');
             renderInventoryAlerts();
             renderInventoryTable();
-            showToast(`อัปเดตสต๊อก "${prod.name}" เรียบร้อย (คงเหลือ ${prod.stock})`, 'success');
+            showToast(`อัปเดตสต๊อก "${prod.name}" (${calc.breakdownLabel}) เรียบร้อย (คงเหลือ ${prod.stock} ชิ้น)`, 'success');
         }
 
         function openStockMovementModal() {
