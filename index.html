@@ -719,18 +719,12 @@
                 </div>
 
                 <!-- Transfer / PromptPay Info Section -->
-                <div id="transfer-payment-section" class="hidden p-4 bg-indigo-50 border border-indigo-100 rounded-2xl text-center space-y-3">
+                <div id="transfer-payment-section" class="hidden p-4 bg-indigo-50 border border-indigo-100 rounded-2xl text-center space-y-2">
                     <div id="checkout-qr-container" class="w-40 h-40 mx-auto bg-white rounded-2xl shadow-sm flex items-center justify-center text-indigo-600 text-4xl overflow-hidden border border-indigo-100">
                         <i class="fa-solid fa-qrcode"></i>
                     </div>
                     <div class="text-sm font-bold text-indigo-900">พร้อมเพย์ (PromptPay)</div>
                     <div id="checkout-promptpay-id" class="text-base font-mono font-bold text-indigo-700 bg-white py-1.5 px-3 rounded-lg inline-block border border-indigo-200">081-234-5678</div>
-                    <div class="pt-1">
-                        <button type="button" onclick="playTransferPaidAlert()"
-                            class="w-full py-2.5 px-3 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-xl text-xs font-bold shadow-xs transition flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-bell text-emerald-600"></i> เล่นเสียงยืนยันรับเงินโอนแล้ว (ทดสอบ/แจ้งเตือน)
-                        </button>
-                    </div>
                     <p class="text-xs text-indigo-600">ตรวจสอบสลิปการโอนเงินให้เรียบร้อยก่อนกดยืนยัน</p>
                 </div>
 
@@ -2070,20 +2064,6 @@
             }
         }
 
-        function speakTransferPaidAlert(amount = null) {
-            playBeep('success');
-            if (amount !== null && !isNaN(Number(amount)) && Number(amount) > 0) {
-                const num = Number(amount);
-                const whole = Math.floor(num);
-                const satang = Math.round((num - whole) * 100);
-                let spoken = whole.toLocaleString('th-TH') + ' บาท';
-                if (satang > 0) spoken += ` ${satang} สตางค์`;
-                speakThai(`รับเงินโอนเรียบร้อยแล้วค่ะ ยอด ${spoken} ค่ะ`);
-            } else {
-                speakThai('รับเงินโอนเรียบร้อยแล้วค่ะ');
-            }
-        }
-
         function completeSale() {
             const totals = getCartTotals();
             const received = currentPaymentMethod === 'cash' 
@@ -2137,11 +2117,11 @@
             closeModal('modal-checkout');
             clearCart();
             renderPosProducts();
+            playBeep('success');
             if (currentPaymentMethod === 'cash') {
-                playBeep('success');
                 speakChangeAmount(change);
             } else {
-                speakTransferPaidAlert(totals.grandTotal);
+                speakThai('รับชำระเงินเรียบร้อยแล้วค่ะ');
             }
             showToast('บันทึกการขายสำเร็จ!', 'success');
 
