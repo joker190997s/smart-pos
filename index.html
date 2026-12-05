@@ -598,17 +598,20 @@
                 <div class="flex items-center gap-3">
                     <div class="w-11 h-11 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center text-lg"><i class="fa-solid fa-volume-high"></i></div>
                     <div>
-                        <h2 class="text-lg font-bold text-slate-900">เสียงพูดแจ้งเงินทอน</h2>
-                        <p class="text-xs text-slate-500">เสียงผู้หญิงภาษาไทย เมื่อปิดการขายด้วยเงินสด</p>
+                        <h2 class="text-lg font-bold text-slate-900">เสียงพูดภาษาไทยแจ้งเงินทอน & รับเงินโอน</h2>
+                        <p class="text-xs text-slate-500">โทนเสียงสดใส เป็นกันเอง พร้อมระบบสำรองเสียงภาษาไทยอัตโนมัติแม้อุปกรณ์ไม่ได้ลงเสียงไว้</p>
                     </div>
                 </div>
-                <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
                     <button type="button" onclick="testChangeVoice()" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-play"></i> ทดสอบเสียงผู้หญิง
+                        <i class="fa-solid fa-play"></i> ทดสอบเสียงเงินทอน
+                    </button>
+                    <button type="button" onclick="testTransferVoice()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-volume-high"></i> ทดสอบเสียงรับเงินโอน
                     </button>
                     <span id="voice-status" class="text-xs text-slate-500" aria-live="polite">กำลังตรวจสอบเสียงภาษาไทย...</span>
                 </div>
-                <p class="text-xs text-slate-500">หมายเหตุ: เสียงที่ได้ขึ้นอยู่กับเสียงภาษาไทยที่ติดตั้งในอุปกรณ์และเบราว์เซอร์ หากไม่มีเสียงผู้หญิง ระบบจะเลือกเสียงภาษาไทยที่มีและปรับโทนเสียงให้สูงขึ้น</p>
+                <p class="text-xs text-slate-500">ระบบจะใช้เสียงภาษาไทยในเครื่องก่อน หากเบราว์เซอร์ไม่มีชุดเสียงไทยติดตั้งไว้ จะสลับไปใช้เสียงพูดภาษาไทยออนไลน์สำรองให้อัตโนมัติ</p>
             </div>
 
             <!-- Backup & Restore Data -->
@@ -719,12 +722,17 @@
                 </div>
 
                 <!-- Transfer / PromptPay Info Section -->
-                <div id="transfer-payment-section" class="hidden p-4 bg-indigo-50 border border-indigo-100 rounded-2xl text-center space-y-2">
+                <div id="transfer-payment-section" class="hidden p-4 bg-indigo-50 border border-indigo-100 rounded-2xl text-center space-y-2.5">
                     <div id="checkout-qr-container" class="w-40 h-40 mx-auto bg-white rounded-2xl shadow-sm flex items-center justify-center text-indigo-600 text-4xl overflow-hidden border border-indigo-100">
                         <i class="fa-solid fa-qrcode"></i>
                     </div>
                     <div class="text-sm font-bold text-indigo-900">พร้อมเพย์ (PromptPay)</div>
                     <div id="checkout-promptpay-id" class="text-base font-mono font-bold text-indigo-700 bg-white py-1.5 px-3 rounded-lg inline-block border border-indigo-200">081-234-5678</div>
+                    <div>
+                        <button type="button" onclick="speakTransferPaidAlert()" class="px-3.5 py-2 bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold transition inline-flex items-center gap-1.5 shadow-xs">
+                            <i class="fa-solid fa-volume-high"></i> เล่นเสียงยืนยันรับเงินโอนแล้ว
+                        </button>
+                    </div>
                     <p class="text-xs text-indigo-600">ตรวจสอบสลิปการโอนเงินให้เรียบร้อยก่อนกดยืนยัน</p>
                 </div>
 
@@ -1224,22 +1232,28 @@
             soundEnabled = !soundEnabled;
             const icon = document.getElementById('sound-icon');
             icon.className = soundEnabled ? 'fa-solid fa-volume-high text-blue-600' : 'fa-solid fa-volume-xmark text-slate-400';
-            if (!soundEnabled && 'speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
+            if (!soundEnabled) {
+                stopAllThaiSpeech();
             }
             showToast(soundEnabled ? 'เปิดเสียงแจ้งเตือนแล้ว' : 'ปิดเสียงแจ้งเตือนแล้ว', 'info');
         }
 
-        // Thai female voice announcements (Web Speech API)
+        // Thai bright & friendly voice announcements (Web Speech API + Cloud Thai TTS fallback)
         let thaiFemaleVoice = null;
         let voiceListReady = false;
+        let fallbackAudioPlayer = null;
+        let speechKeepAliveTimer = null;
 
         function chooseThaiFemaleVoice() {
             if (!('speechSynthesis' in window)) return null;
             const voices = window.speechSynthesis.getVoices() || [];
-            const thaiVoices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('th'));
-            // Voice gender is not exposed consistently by browsers; prefer known female voice names.
-            const likelyFemale = thaiVoices.find(v => /female|หญิง|premwadee|kanya|achara|narisa/i.test(v.name || ''));
+            const thaiVoices = voices.filter(v => {
+                const lang = (v.lang || '').toLowerCase();
+                const name = (v.name || '').toLowerCase();
+                return lang.startsWith('th') || /thai|ไทย|premwadee|niwat|kanya|achara|narisa|pattara/i.test(name);
+            });
+            // Prefer bright, natural female Thai voices (e.g., Premwadee, Kanya, Google ไทย)
+            const likelyFemale = thaiVoices.find(v => /premwadee|kanya|achara|narisa|female|หญิง|google ไทย/i.test(v.name || ''));
             thaiFemaleVoice = likelyFemale || thaiVoices[0] || null;
             voiceListReady = voices.length > 0;
             updateVoiceStatus();
@@ -1249,64 +1263,162 @@
         function updateVoiceStatus() {
             const status = document.getElementById('voice-status');
             if (!status) return;
-            if (!('speechSynthesis' in window)) {
-                status.textContent = 'อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับเสียงพูด';
-            } else if (thaiFemaleVoice) {
-                status.textContent = `พบเสียงภาษาไทย: ${thaiFemaleVoice.name}`;
-            } else if (voiceListReady) {
-                status.textContent = 'ไม่พบเสียงภาษาไทย กรุณาติดตั้งเสียงภาษาไทยในการตั้งค่าอุปกรณ์';
+            if (thaiFemaleVoice) {
+                status.textContent = `พร้อมใช้งานเสียงภาษาไทย: ${thaiFemaleVoice.name}`;
+            } else if (voiceListReady || !('speechSynthesis' in window)) {
+                status.textContent = 'พร้อมใช้งานเสียงภาษาไทย (โหมดเสียงสำรองอัตโนมัติ)';
             } else {
-                status.textContent = 'กำลังรอโหลดเสียงจากอุปกรณ์...';
+                status.textContent = 'กำลังตรวจสอบเสียงภาษาไทย...';
             }
         }
 
         if ('speechSynthesis' in window) {
             chooseThaiFemaleVoice();
             window.speechSynthesis.addEventListener('voiceschanged', chooseThaiFemaleVoice);
-            // Some mobile browsers populate the voice list shortly after page load.
-            setTimeout(chooseThaiFemaleVoice, 700);
+            setTimeout(chooseThaiFemaleVoice, 500);
+            setTimeout(chooseThaiFemaleVoice, 1500);
         }
 
-        function speakThai(text) {
-            if (!soundEnabled || !('speechSynthesis' in window)) return false;
-            try {
-                const synthApi = window.speechSynthesis;
-                synthApi.cancel();
-                const voices = synthApi.getVoices() || [];
-                if (!thaiFemaleVoice) chooseThaiFemaleVoice();
+        function stopAllThaiSpeech() {
+            if (speechKeepAliveTimer) {
+                clearInterval(speechKeepAliveTimer);
+                speechKeepAliveTimer = null;
+            }
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+            }
+            if (fallbackAudioPlayer) {
+                try {
+                    fallbackAudioPlayer.pause();
+                    fallbackAudioPlayer.src = '';
+                } catch (e) {}
+                fallbackAudioPlayer = null;
+            }
+        }
 
-                const utterance = new SpeechSynthesisUtterance(String(text));
-                utterance.lang = 'th-TH';
-                utterance.rate = 0.92;
-                utterance.pitch = 1.18;
-                utterance.volume = 1;
-                if (thaiFemaleVoice) utterance.voice = thaiFemaleVoice;
-                utterance.onerror = (event) => console.warn('Thai speech error:', event.error);
-                // Defer one tick after cancel to avoid dropped utterances on some Android browsers.
-                setTimeout(() => {
-                    try { synthApi.speak(utterance); }
-                    catch (error) { console.error('Unable to start Thai speech:', error); }
-                }, 120);
+        function playCloudThaiFallback(text) {
+            try {
+                const cleanText = String(text || '').trim();
+                if (!cleanText) return false;
+                const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=th&client=tw-ob&q=${encodeURIComponent(cleanText)}`;
+                const audio = new Audio(url);
+                audio.playbackRate = 1.06;
+                fallbackAudioPlayer = audio;
+                audio.play().catch(err => {
+                    console.warn('Cloud Thai TTS playback blocked:', err);
+                });
                 return true;
             } catch (e) {
-                console.error('Thai speech synthesis unavailable:', e);
+                console.warn('Cloud Thai TTS fallback error:', e);
                 return false;
             }
         }
 
-        function testChangeVoice() {
+        function speakThai(text) {
+            if (!soundEnabled) return false;
+            const message = String(text || '').trim();
+            if (!message) return false;
+
+            stopAllThaiSpeech();
+
+            if ('speechSynthesis' in window) {
+                chooseThaiFemaleVoice();
+            }
+
+            // Use native Thai voice if available on device; otherwise automatically use cloud Thai voice
+            if ('speechSynthesis' in window && thaiFemaleVoice) {
+                try {
+                    const synthApi = window.speechSynthesis;
+                    const utterance = new SpeechSynthesisUtterance(message);
+                    utterance.voice = thaiFemaleVoice;
+                    utterance.lang = 'th-TH';
+                    // Bright, cheerful, friendly Thai cashier cadence
+                    utterance.rate = 1.04;
+                    utterance.pitch = 1.24;
+                    utterance.volume = 1;
+
+                    let fallbackTriggered = false;
+                    const triggerFallbackOnce = () => {
+                        if (fallbackTriggered) return;
+                        fallbackTriggered = true;
+                        if (speechKeepAliveTimer) {
+                            clearInterval(speechKeepAliveTimer);
+                            speechKeepAliveTimer = null;
+                        }
+                        playCloudThaiFallback(message);
+                    };
+
+                    utterance.onend = () => {
+                        if (speechKeepAliveTimer) {
+                            clearInterval(speechKeepAliveTimer);
+                            speechKeepAliveTimer = null;
+                        }
+                    };
+                    utterance.onerror = () => triggerFallbackOnce();
+
+                    // Chrome/Android workaround for speechSynthesis pause bug
+                    speechKeepAliveTimer = setInterval(() => {
+                        if (!synthApi.speaking) {
+                            clearInterval(speechKeepAliveTimer);
+                            speechKeepAliveTimer = null;
+                        } else {
+                            synthApi.resume();
+                        }
+                    }, 3000);
+
+                    setTimeout(() => {
+                        try {
+                            synthApi.speak(utterance);
+                            // If browser silently fails to start speaking within 900ms, switch to Thai fallback
+                            setTimeout(() => {
+                                if (!synthApi.speaking && !synthApi.pending && !fallbackTriggered) {
+                                    triggerFallbackOnce();
+                                }
+                            }, 900);
+                        } catch (error) {
+                            triggerFallbackOnce();
+                        }
+                    }, 80);
+                    return true;
+                } catch (e) {
+                    return playCloudThaiFallback(message);
+                }
+            }
+
+            return playCloudThaiFallback(message);
+        }
+
+        function ensureSoundEnabledForTest() {
             if (!soundEnabled) {
                 soundEnabled = true;
                 const icon = document.getElementById('sound-icon');
                 if (icon) icon.className = 'fa-solid fa-volume-high text-blue-600';
             }
-            const chosen = chooseThaiFemaleVoice();
-            if (!('speechSynthesis' in window)) {
-                showToast('เบราว์เซอร์นี้ไม่รองรับเสียงพูด', 'error');
-                return;
+        }
+
+        function testChangeVoice() {
+            ensureSoundEnabledForTest();
+            speakThai('สวัสดีค่า! รับเงินมาเรียบร้อย เงินทอนหนึ่งร้อยบาทนะคะ ขอบคุณค่า!');
+        }
+
+        function testTransferVoice() {
+            ensureSoundEnabledForTest();
+            speakTransferPaidAlert(250);
+        }
+
+        function speakTransferPaidAlert(amountVal) {
+            const totals = getCartTotals();
+            const amount = typeof amountVal === 'number' ? amountVal : totals.grandTotal;
+            if (amount > 0) {
+                const wholeBaht = Math.floor(amount);
+                const satang = Math.round((amount - wholeBaht) * 100);
+                const spokenAmount = satang > 0
+                    ? `${wholeBaht.toLocaleString('th-TH')} บาท ${satang} สตางค์`
+                    : `${wholeBaht.toLocaleString('th-TH')} บาท`;
+                speakThai(`เย้! ได้รับยอดโอน ${spokenAmount} เรียบร้อยแล้วค่า ขอบคุณนะคะ!`);
+            } else {
+                speakThai('ได้รับยอดโอนเรียบร้อยแล้วค่า ขอบคุณนะคะ!');
             }
-            if (!chosen) showToast('ไม่พบเสียงภาษาไทย ลองติดตั้งเสียงภาษาไทยในอุปกรณ์ก่อน', 'error');
-            speakThai('สวัสดีค่ะ ทดสอบเสียงพูดภาษาไทย เงินทอนหนึ่งร้อยบาทค่ะ');
         }
 
         function speakChangeAmount(changeAmount) {
@@ -1318,9 +1430,9 @@
             else spokenAmount += ' บาท';
 
             if (amount <= 0) {
-                speakThai('รับชำระครบถ้วน ไม่มีเงินทอนค่ะ');
+                speakThai('รับเงินพอดีเลยค่า ไม่มีเงินทอนนะคะ ขอบคุณค่า!');
             } else {
-                speakThai(`เงินทอน ${spokenAmount} ค่ะ`);
+                speakThai(`เงินทอน ${spokenAmount} นะคะ ขอบคุณค่า!`);
             }
         }
 
@@ -2121,7 +2233,7 @@
             if (currentPaymentMethod === 'cash') {
                 speakChangeAmount(change);
             } else {
-                speakThai('รับชำระเงินเรียบร้อยแล้วค่ะ');
+                speakTransferPaidAlert(totals.grandTotal);
             }
             showToast('บันทึกการขายสำเร็จ!', 'success');
 
