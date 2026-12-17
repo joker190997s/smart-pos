@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SmartPOS & Stock - ระบบขายหน้าร้านและสต๊อกหลังบ้าน</title>
-<meta name="theme-color" content="#2563eb">
+<meta name="theme-color" content="#e9f0ff">
+<script>try{var t=localStorage.getItem("smart_pos_theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmartPOS">
@@ -12,32 +13,191 @@
 <link id="pwa-manifest-link" rel="manifest" href="">
 
 <script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
-tailwind.config = { theme: { extend: { fontFamily: { sans: ['Prompt','Inter','sans-serif'] } } } }
+tailwind.config = { theme: { extend: { fontFamily: { sans: ['Anuphan','Prompt','sans-serif'] } } } }
 </script>
 <style>
-::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:#f1f5f9}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:9999px}
-body{background:#f4f7fb}
-button,input,select{-webkit-tap-highlight-color:transparent}button{touch-action:manipulation}
-input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(59,130,246,.15)}
-.pcard{transition:transform .15s,box-shadow .15s}.pcard:active{transform:scale(.98)}
-.kbd{font-size:10px;padding:1px 5px;border:1px solid #cbd5e1;border-radius:5px;background:#f8fafc;color:#64748b}
-@media(max-width:767px){body{padding-bottom:env(safe-area-inset-bottom)}#pos-product-grid{max-height:none!important}}
-@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
-@media print{body *{visibility:hidden}#printable-receipt,#printable-receipt *{visibility:visible}#printable-receipt{position:fixed;left:0;top:0;width:80mm;padding:10px;background:#fff;color:#000;font-size:12px}.no-print{display:none!important}}
+/* ===== SmartPOS Liquid Glass theme ===== */
+@property --a1{syntax:'<color>';inherits:true;initial-value:#3b82f6}
+@property --a2{syntax:'<color>';inherits:true;initial-value:#7c6bff}
+:root{
+  --ink:#1b2340;--ink2:#4a5578;--ink3:#7b86a8;--line:rgba(110,125,175,.24);
+  --glass:rgba(255,255,255,.58);--glass2:rgba(255,255,255,.82);--field:rgba(255,255,255,.66);--soft:rgba(120,135,190,.11);
+  --edge:rgba(255,255,255,.78);--sh:0 10px 34px -8px rgba(70,90,160,.20),0 2px 6px rgba(70,90,160,.06);
+  --bg0:#e9f0ff;--o1:#9fd0ff;--o2:#cdb6ff;--o3:#ffc2e0;--o4:#b4f3dc;
+  --a1:#3b82f6;--a2:#7c6bff;
+  --spring:cubic-bezier(.34,1.56,.64,1);--ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --ink:#eef1ff;--ink2:#b6bfe2;--ink3:#8790b8;--line:rgba(170,185,255,.18);
+  --glass:rgba(30,36,72,.48);--glass2:rgba(24,29,60,.82);--field:rgba(255,255,255,.07);--soft:rgba(255,255,255,.08);
+  --edge:rgba(255,255,255,.16);--sh:0 14px 40px -10px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.25);
+  --bg0:#0a0f22;--o1:#1f4fb8;--o2:#5b34b5;--o3:#a02f76;--o4:#0f7d63;
+  color-scheme:dark;
+}
+body[data-tab=pos]{--a1:#3b82f6;--a2:#7c6bff}
+body[data-tab=inventory]{--a1:#10b981;--a2:#06b6d4}
+body[data-tab=history]{--a1:#f59e0b;--a2:#fb7185}
+body[data-tab=dashboard]{--a1:#8b5cf6;--a2:#ec4899}
+body[data-tab=settings]{--a1:#0ea5e9;--a2:#6366f1}
+html{background:var(--bg0)}
+body{font-family:'Anuphan','Prompt',system-ui,sans-serif;color:var(--ink);background:transparent;transition:--a1 .6s,--a2 .6s;font-feature-settings:"tnum";position:relative}
+body::before{content:"";position:fixed;inset:-10%;z-index:-2;pointer-events:none;
+  background:radial-gradient(38% 42% at 12% 18%,color-mix(in srgb,var(--a1) 42%,var(--o1)) 0,transparent 70%),
+  radial-gradient(34% 40% at 88% 12%,color-mix(in srgb,var(--a2) 40%,var(--o2)) 0,transparent 70%),
+  radial-gradient(40% 44% at 78% 92%,var(--o3) 0,transparent 70%),
+  radial-gradient(36% 40% at 8% 88%,var(--o4) 0,transparent 70%),var(--bg0);
+  animation:drift 26s ease-in-out infinite alternate;filter:saturate(1.1)}
+@keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(2%,-2%,0) scale(1.06)}100%{transform:translate3d(-2%,2.5%,0) scale(1.03)}}
+::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--a1) 35%,transparent);border-radius:9999px}
+::selection{background:color-mix(in srgb,var(--a1) 30%,transparent)}
+
+/* --- glass surfaces --- */
+body .bg-white{background:var(--glass);border-color:var(--edge);box-shadow:var(--sh),inset 0 1px 0 var(--edge);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7)}
+body .bg-white .bg-white,body .pcard,body .modal .bg-white .bg-white{-webkit-backdrop-filter:none;backdrop-filter:none}
+body .bg-white .bg-white{background:var(--soft);box-shadow:inset 0 1px 0 var(--edge)}
+body .pcard{background:var(--glass);box-shadow:var(--sh),inset 0 1px 0 var(--edge)}
+body header.bg-white{background:var(--glass2);border-radius:0 0 26px 26px;border-width:0 0 1px 0}
+body .modal{background:rgba(25,35,80,.30);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3)}
+:root[data-theme=dark] body .modal{background:rgba(2,4,14,.55)}
+body .modal>div{background:var(--glass2);border:1px solid var(--edge);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);box-shadow:0 30px 80px -20px rgba(30,40,100,.45),inset 0 1px 0 var(--edge)}
+body .bg-slate-50{background:var(--soft)}
+body .bg-slate-100{background:var(--soft)}
+body .bg-slate-200{background:color-mix(in srgb,var(--ink3) 25%,transparent)}
+body .bg-slate-900{background:rgba(17,24,52,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body .bg-slate-900\/60{background:rgba(25,35,80,.30)}
+body .hover\:bg-slate-100:hover,body .hover\:bg-slate-200:hover{background:color-mix(in srgb,var(--a1) 14%,var(--soft))}
+body [class*="border-slate-"],body .border-slate-100,body .border-slate-200,body .border-slate-300,body .border-slate-400,body .divide-slate-100>:not([hidden])~:not([hidden]){border-color:var(--line)}
+body .bg-white.border{border-color:var(--edge)}
+body .rounded-lg{border-radius:12px}body .rounded-xl{border-radius:15px}body .rounded-2xl{border-radius:22px}body .rounded-3xl{border-radius:30px}
+body .shadow-sm,body .shadow-md,body .shadow-lg,body .shadow-xl,body .shadow-2xl{box-shadow:var(--sh)}
+
+/* --- text --- */
+body .text-slate-900,body .text-slate-800,body .text-slate-700{color:var(--ink)}
+body .text-slate-600,body .text-slate-500{color:var(--ink2)}
+body .text-slate-400,body .text-slate-300{color:var(--ink3)}
+body .text-blue-500,body .text-blue-600,body .text-blue-700{color:color-mix(in srgb,var(--a1) 82%,var(--ink))}
+:root[data-theme=dark] body .text-blue-500,:root[data-theme=dark] body .text-blue-600,:root[data-theme=dark] body .text-blue-700{color:color-mix(in srgb,var(--a1) 70%,#fff)}
+:root[data-theme=dark] body .text-emerald-600,:root[data-theme=dark] body .text-emerald-700{color:#5eead4}
+:root[data-theme=dark] body .text-red-500,:root[data-theme=dark] body .text-red-600,:root[data-theme=dark] body .text-red-700{color:#ff9aa8}
+:root[data-theme=dark] body .text-amber-600,:root[data-theme=dark] body .text-amber-700,:root[data-theme=dark] body .text-amber-800{color:#fcd34d}
+:root[data-theme=dark] body .text-indigo-600,:root[data-theme=dark] body .text-indigo-700{color:#b4b9ff}
+body h1,body h2,body h3{letter-spacing:-.01em}
+body .font-bold,body .font-semibold{font-weight:600}
+body .text-2xl.font-bold,body .text-3xl.font-bold,body .text-4xl.font-bold{font-weight:700}
+
+/* --- tinted chips (soft colors) --- */
+body .bg-blue-50,body .bg-blue-100{background:color-mix(in srgb,#3b82f6 15%,transparent)}
+body .bg-indigo-50,body .bg-indigo-100{background:color-mix(in srgb,#7c6bff 16%,transparent)}
+body .bg-emerald-50,body .bg-emerald-100{background:color-mix(in srgb,#10b981 16%,transparent)}
+body .bg-red-50,body .bg-red-100{background:color-mix(in srgb,#f43f5e 15%,transparent)}
+body .bg-amber-50,body .bg-amber-100{background:color-mix(in srgb,#f59e0b 18%,transparent)}
+body .hover\:bg-red-50:hover,body .hover\:bg-red-100:hover{background:color-mix(in srgb,#f43f5e 22%,transparent)}
+body .hover\:bg-blue-50:hover,body .hover\:bg-blue-100:hover{background:color-mix(in srgb,var(--a1) 22%,transparent)}
+body .hover\:bg-emerald-50\/50:hover{background:color-mix(in srgb,#10b981 12%,transparent)}
+body .border-red-200,body .border-blue-200\/80,body .border-indigo-100{border-color:color-mix(in srgb,var(--a1) 30%,transparent)}
+
+/* --- inputs --- */
+body input,body select,body textarea{font-family:inherit;color:var(--ink);background-color:var(--field);border:1px solid var(--line);transition:border-color .2s,box-shadow .25s var(--ease),background-color .2s}
+body input::placeholder,body textarea::placeholder{color:var(--ink3)}
+body input:focus,body select:focus,body textarea:focus{outline:none;border-color:var(--a1);box-shadow:0 0 0 4px color-mix(in srgb,var(--a1) 22%,transparent)}
+body select option{color:#1b2340;background:#fff}
+:root[data-theme=dark] body select option{color:#eef1ff;background:#161c3c}
+
+/* --- buttons: glossy squircle, springy press --- */
+body button{font-family:inherit;transition:translate .22s var(--spring),scale .18s var(--spring),box-shadow .25s,filter .2s,background-color .2s,color .2s}
+body button:not(:disabled):hover{translate:0 -1.5px}
+body button:not(:disabled):active{scale:.95;translate:0 0}
+body button i{transition:transform .3s var(--spring)}
+body button:not(:disabled):hover i{transform:scale(1.14) rotate(-4deg)}
+body button:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
+body button:disabled{cursor:not-allowed}
+body .gloss,body .bg-blue-600,body .bg-indigo-600,body .bg-emerald-600,body .bg-red-600,body .bg-red-500,body .bg-amber-500{color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:0 8px 18px -6px var(--g,rgba(59,130,246,.55)),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 6px rgba(0,0,0,.08)}
+body .bg-blue-600{--g:color-mix(in srgb,var(--a1) 65%,transparent);background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 52%),linear-gradient(135deg,var(--a1),var(--a2))}
+body .bg-indigo-600{--g:rgba(124,107,255,.55);background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 52%),linear-gradient(135deg,#7c6bff,#a855f7)}
+body .bg-emerald-600{--g:rgba(16,185,129,.5);background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 52%),linear-gradient(135deg,#10b981,#06b6d4)}
+body .bg-red-600,body .bg-red-500{--g:rgba(244,63,94,.5);background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 52%),linear-gradient(135deg,#f43f5e,#fb7185)}
+body .bg-amber-500{--g:rgba(245,158,11,.5);background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 52%),linear-gradient(135deg,#f59e0b,#fb923c)}
+body .hover\:bg-blue-700:hover,body .hover\:bg-indigo-700:hover,body .hover\:bg-emerald-700:hover{filter:brightness(1.07) saturate(1.1)}
+body .bg-red-600.rounded-full,body .bg-red-500.rounded-full,body .bg-blue-600.rounded-full,body span.bg-red-600,body span.bg-amber-500{box-shadow:0 2px 8px -2px var(--g)}
+body #btn-checkout{background-image:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,0) 52%),linear-gradient(135deg,var(--a1),var(--a2));color:#fff;font-size:1.05rem;border:1px solid rgba(255,255,255,.4);box-shadow:0 14px 28px -10px color-mix(in srgb,var(--a1) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.6)}
+body #btn-checkout:not(:disabled){animation:ready 2.6s ease-in-out infinite}
+body #btn-checkout:disabled{background-image:none;background-color:var(--soft);color:var(--ink3);box-shadow:none;border-color:var(--line)}
+@keyframes ready{0%,100%{box-shadow:0 14px 28px -10px color-mix(in srgb,var(--a1) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.6)}50%{box-shadow:0 18px 38px -8px color-mix(in srgb,var(--a2) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.6)}}
+body .bg-white button.bg-slate-100,body button.bg-slate-100,body button.bg-slate-50{border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge)}
+
+/* --- header / nav --- */
+body .brand-logo{background:linear-gradient(135deg,var(--a1),var(--a2));border:1px solid rgba(255,255,255,.5);box-shadow:0 8px 20px -6px color-mix(in srgb,var(--a1) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.7);animation:floaty 5s ease-in-out infinite}
+@keyframes floaty{50%{translate:0 -2px;rotate:-3deg}}
+body header nav.rounded-xl{background:var(--soft);border:1px solid var(--edge);border-radius:20px;padding:5px;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
+.nav-btn{--c1:#3b82f6;--c2:#7c6bff;color:var(--ink2);border-radius:15px;position:relative;font-weight:500}
+#nav-pos,#m-nav-pos{--c1:#3b82f6;--c2:#7c6bff}#nav-inventory,#m-nav-inventory{--c1:#10b981;--c2:#06b6d4}#nav-history,#m-nav-history{--c1:#f59e0b;--c2:#fb7185}#nav-dashboard,#m-nav-dashboard{--c1:#8b5cf6;--c2:#ec4899}#nav-settings,#m-nav-settings{--c1:#0ea5e9;--c2:#6366f1}
+body .nav-btn i,body .m-nav-btn i{color:var(--c1)!important}
+body .nav-btn.is-active{color:#fff!important;background-image:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 55%),linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 8px 18px -6px var(--c1),inset 0 1px 0 rgba(255,255,255,.6);animation:pop .45s var(--spring)}
+body .nav-btn.is-active i{color:#fff!important}
+@keyframes pop{0%{scale:.88}100%{scale:1}}
+body .dock{left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));width:auto;border-radius:28px;background:var(--glass2);border:1px solid var(--edge);padding:6px 4px!important;-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);box-shadow:0 18px 44px -12px rgba(40,50,120,.4),inset 0 1px 0 var(--edge)}
+.m-nav-btn{--c1:#3b82f6;--c2:#7c6bff;color:var(--ink2);position:relative;border-radius:20px;min-width:58px}
+.m-nav-btn.is-active{color:var(--c1)!important;background:color-mix(in srgb,var(--c1) 14%,transparent)}
+.m-nav-btn.is-active i{animation:hop .5s var(--spring)}
+@keyframes hop{0%{transform:translateY(0)}40%{transform:translateY(-6px) scale(1.2)}100%{transform:none}}
+
+/* --- animations --- */
+.tab-content:not(.hidden){animation:tabIn .5s var(--ease) both}
+@keyframes tabIn{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.modal.flex{animation:fadeIn .25s ease both}
+.modal.flex>div{animation:dlg .45s var(--spring) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes dlg{from{opacity:0;transform:translateY(26px) scale(.92)}to{opacity:1;transform:none}}
+#pos-product-grid>.pcard{animation:cardIn .4s var(--ease) both}
+#pos-product-grid>.pcard:nth-child(2){animation-delay:.03s}#pos-product-grid>.pcard:nth-child(3){animation-delay:.06s}#pos-product-grid>.pcard:nth-child(4){animation-delay:.09s}#pos-product-grid>.pcard:nth-child(5){animation-delay:.12s}#pos-product-grid>.pcard:nth-child(6){animation-delay:.15s}#pos-product-grid>.pcard:nth-child(n+7){animation-delay:.18s}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.pcard{transition:translate .25s var(--spring),box-shadow .25s,border-color .2s,scale .15s}
+.pcard:not(.opacity-60):hover{translate:0 -4px;box-shadow:0 18px 36px -12px color-mix(in srgb,var(--a1) 45%,transparent),inset 0 1px 0 var(--edge)}
+.pcard:active{scale:.97}
+#toast-container>*{animation:toastIn .5s var(--spring) both;border-radius:18px!important;border:1px solid rgba(255,255,255,.3)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-16px) scale(.9)}to{opacity:1;transform:none}}
+#week-chart>div>div:nth-child(2){transform-origin:bottom;animation:grow .8s var(--spring) both;background-image:linear-gradient(180deg,rgba(255,255,255,.35),transparent)}
+#week-chart>div:nth-child(2)>div:nth-child(2){animation-delay:.05s}#week-chart>div:nth-child(3)>div:nth-child(2){animation-delay:.1s}#week-chart>div:nth-child(4)>div:nth-child(2){animation-delay:.15s}#week-chart>div:nth-child(5)>div:nth-child(2){animation-delay:.2s}#week-chart>div:nth-child(6)>div:nth-child(2){animation-delay:.25s}#week-chart>div:nth-child(7)>div:nth-child(2){animation-delay:.3s}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.bump{animation:bump .4s var(--spring)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+#ai-insights-grid>*{animation:cardIn .5s var(--ease) both}
+body .bg-gradient-to-br.from-indigo-900{background-image:linear-gradient(135deg,rgba(49,46,129,.88),rgba(15,23,42,.86) 55%,rgba(23,37,84,.9));border:1px solid rgba(255,255,255,.14);box-shadow:var(--sh),inset 0 1px 0 rgba(255,255,255,.2)}
+body #theme-icon{color:var(--a1)!important}
+@keyframes spinIn{from{transform:rotate(-90deg) scale(.4);opacity:0}to{transform:none;opacity:1}}
+#theme-icon.spin{animation:spinIn .5s var(--spring)}
+table{border-collapse:separate;border-spacing:0}
+body thead,body thead th{background:color-mix(in srgb,var(--a1) 10%,var(--glass2))}
+body tbody tr{transition:background-color .15s}
+body tbody tr:hover{background:color-mix(in srgb,var(--a1) 9%,transparent)}
+.kbd{font-size:10px;padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:var(--soft);color:var(--ink2)}
+@media(max-width:767px){body{padding-bottom:env(safe-area-inset-bottom)}#pos-product-grid{max-height:none!important}body header.bg-white{border-radius:0 0 22px 22px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media print{body *{visibility:hidden}body::before{display:none}#printable-receipt,#printable-receipt *{visibility:visible}#printable-receipt{position:fixed;left:0;top:0;width:80mm;padding:10px;background:#fff!important;color:#000!important;font-size:12px;backdrop-filter:none}.no-print{display:none!important}}
+body .from-blue-50{--tw-gradient-from:transparent;--tw-gradient-to:transparent;background-image:none;background:color-mix(in srgb,var(--a1) 12%,var(--glass))}
+body #pwa-install-banner{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body.antialiased{color:var(--ink)}
+:root[data-theme=dark] body .text-amber-900,:root[data-theme=dark] body .text-emerald-800{color:#fde68a}
+:root[data-theme=dark] body .text-red-800,:root[data-theme=dark] body .text-red-900{color:#ffb4bf}
+:root[data-theme=dark] body .text-indigo-900,:root[data-theme=dark] body .text-blue-900{color:#c7ccff}
+:root[data-theme=dark] body .text-emerald-800{color:#99f6e4}
+body .modal>div>.bg-slate-900:first-child,body .modal>div>div.bg-slate-900{background:linear-gradient(135deg,color-mix(in srgb,var(--a1) 70%,#0b1030),color-mix(in srgb,var(--a2) 70%,#0b1030))}
 </style>
 </head>
-<body class="text-slate-800 antialiased flex flex-col min-h-screen">
+<body data-tab="pos" class="text-slate-800 antialiased flex flex-col min-h-screen">
 
 <!-- ========== HEADER ========== -->
 <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
   <div class="max-w-[1600px] mx-auto px-3 sm:px-6">
     <div class="flex items-center justify-between h-16">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-white shadow-md"><i class="fa-solid fa-cash-register text-lg"></i></div>
+        <div class="brand-logo w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-md"><i class="fa-solid fa-cash-register text-lg"></i></div>
         <div>
           <h1 id="header-shop-name" class="font-bold text-base sm:text-lg text-slate-900 leading-tight">ร้านค้าปลีกของฉัน</h1>
           <p class="text-xs text-slate-500 hidden sm:block">Smart POS & Inventory System</p>
@@ -51,6 +211,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(59,130,246,.15
         <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"><i class="fa-solid fa-gear"></i> ตั้งค่า</button>
       </nav>
       <div class="flex items-center gap-3">
+        <button onclick="toggleTheme()" title="สลับโหมดสว่าง/มืด" class="p-2.5 rounded-xl bg-slate-100 text-slate-600"><i id="theme-icon" class="fa-solid fa-moon"></i></button>
         <button onclick="toggleSound()" title="เปิด/ปิดเสียง" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition"><i id="sound-icon" class="fa-solid fa-volume-high text-blue-600"></i></button>
         <div class="text-right hidden sm:block">
           <div id="live-clock" class="text-sm font-semibold text-slate-800">00:00:00</div>
@@ -59,14 +220,16 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px rgba(59,130,246,.15
       </div>
     </div>
   </div>
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-1.5 z-40 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]" style="padding-bottom:max(.375rem,env(safe-area-inset-bottom))">
-    <button onclick="switchTab('pos')" id="m-nav-pos" class="m-nav-btn flex flex-col items-center p-2"><i class="fa-solid fa-cart-shopping text-lg"></i><span class="text-[11px] font-medium mt-0.5">หน้าร้าน</span><span id="m-cart-badge" class="hidden absolute -mt-1 ml-5 bg-blue-600 text-white text-[9px] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center">0</span></button>
-    <button onclick="switchTab('inventory')" id="m-nav-inventory" class="m-nav-btn flex flex-col items-center p-2 relative"><i class="fa-solid fa-boxes-stacked text-lg"></i><span class="text-[11px] font-medium mt-0.5">สต๊อก</span><span id="m-badge-stock-alert" class="hidden absolute top-1 right-1 bg-red-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span></button>
-    <button onclick="switchTab('history')" id="m-nav-history" class="m-nav-btn flex flex-col items-center p-2"><i class="fa-solid fa-receipt text-lg"></i><span class="text-[11px] font-medium mt-0.5">ประวัติบิล</span></button>
-    <button onclick="switchTab('dashboard')" id="m-nav-dashboard" class="m-nav-btn flex flex-col items-center p-2"><i class="fa-solid fa-chart-line text-lg"></i><span class="text-[11px] font-medium mt-0.5">สรุปยอด</span></button>
-    <button onclick="switchTab('settings')" id="m-nav-settings" class="m-nav-btn flex flex-col items-center p-2"><i class="fa-solid fa-gear text-lg"></i><span class="text-[11px] font-medium mt-0.5">ตั้งค่า</span></button>
-  </nav>
 </header>
+
+<!-- mobile dock (outside header: backdrop-filter would trap fixed positioning) -->
+<nav class="dock md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center py-1.5 z-40 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]" style="padding-bottom:max(.375rem,env(safe-area-inset-bottom))">
+  <button onclick="switchTab('pos')" id="m-nav-pos" class="m-nav-btn flex flex-col items-center p-2"><i class="fa-solid fa-cart-shopping text-lg"></i><span class="text-[11px] font-medium mt-0.5">หน้าร้าน</span><span id="m-cart-badge" class="hidden absolute -mt-1 ml-5 bg-blue-600 text-white text-[9px] font-bold min-w-4 h-4 px-1 rounded-full flex items-center justify-center">0</span></button>
+  <button onclick="switchTab('inventory')" id="m-nav-inventory" class="m-nav-btn flex flex-col items-center p-2 relative"><i class="fa-solid fa-boxes-stacked text-lg"></i><span class="text-[11px] font-medium mt-0.5">สต๊อก</span><span id="m-badge-stock-alert" class="hidden absolute top-1 right-1 bg-red-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span></button>
+  <button onclick="switchTab('history')" id="m-nav-history" class="m-nav-btn flex flex-col items-center p-2"><i class="fa-solid fa-receipt text-lg"></i><span class="text-[11px] font-medium mt-0.5">ประวัติบิล</span></button>
+  <button onclick="switchTab('dashboard')" id="m-nav-dashboard" class="m-nav-btn flex flex-col items-center p-2"><i class="fa-solid fa-chart-line text-lg"></i><span class="text-[11px] font-medium mt-0.5">สรุปยอด</span></button>
+  <button onclick="switchTab('settings')" id="m-nav-settings" class="m-nav-btn flex flex-col items-center p-2"><i class="fa-solid fa-gear text-lg"></i><span class="text-[11px] font-medium mt-0.5">ตั้งค่า</span></button>
+</nav>
 
 <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 pb-24 md:pb-6 no-print">
 
@@ -543,14 +706,26 @@ function testTransferVoice() { const v = appData.settings.voice; appData.setting
 function saveVoicePref() { appData.settings.voice = $('setting-voice').checked; saveData(); }
 
 // ================= 3. NAVIGATION & UI =================
+
+function bump(id) { const e = $(id); if (!e) return; e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }
+function applyTheme(t, anim) {
+  document.documentElement.dataset.theme = t;
+  const i = $('theme-icon'); if (i) { i.className = 'fa-solid ' + (t === 'dark' ? 'fa-sun' : 'fa-moon') + (anim ? ' spin' : ''); }
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0a0f22' : '#e9f0ff';
+}
+function toggleTheme() {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('smart_pos_theme', t); } catch (e) {}
+  applyTheme(t, true);
+}
+
 function switchTab(tab) {
   stopCameraScanner();
   document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
   $('tab-' + tab).classList.remove('hidden');
-  document.querySelectorAll('.nav-btn').forEach(b => { b.classList.remove('bg-white','text-blue-600','shadow-sm'); b.classList.add('text-slate-600'); });
-  const n = $('nav-' + tab); if (n) { n.classList.add('bg-white','text-blue-600','shadow-sm'); n.classList.remove('text-slate-600'); }
-  document.querySelectorAll('.m-nav-btn').forEach(b => { b.classList.remove('text-blue-600'); b.classList.add('text-slate-500'); });
-  const m = $('m-nav-' + tab); if (m) { m.classList.add('text-blue-600'); m.classList.remove('text-slate-500'); }
+  document.body.dataset.tab = tab;
+  document.querySelectorAll('.nav-btn,.m-nav-btn').forEach(b => b.classList.remove('is-active'));
+  [$('nav-' + tab), $('m-nav-' + tab)].forEach(b => { if (b) b.classList.add('is-active'); });
   if (tab === 'pos') { renderPosCategories(); renderPosProducts(); renderCart(); focusBarcode(); }
   else if (tab === 'inventory') { renderInventoryAlerts(); populateCategoryFilters(); renderInventoryTable(); }
   else if (tab === 'history') renderSalesHistory();
@@ -728,6 +903,7 @@ function getCartTotals() {
 }
 function renderCart() {
   const total = cart.reduce((s, i) => s + i.qty, 0);
+  if ($('cart-item-count').textContent !== String(total)) bump('cart-item-count');
   $('cart-item-count').textContent = total;
   const mb = $('m-cart-badge'); mb.textContent = total; mb.classList.toggle('hidden', !total);
   const c = $('cart-items-container');
@@ -743,7 +919,7 @@ function renderCart() {
   }).join('');
   $('btn-checkout').disabled = !cart.length;
   const t = getCartTotals();
-  $('cart-subtotal').textContent = fmt(t.subtotal); $('cart-discount-display').textContent = '-' + fmt(t.discountAmount); $('cart-grand-total').textContent = fmt(t.grandTotal);
+  $('cart-subtotal').textContent = fmt(t.subtotal); $('cart-discount-display').textContent = '-' + fmt(t.discountAmount); if ($('cart-grand-total').textContent !== fmt(t.grandTotal)) bump('cart-grand-total'); $('cart-grand-total').textContent = fmt(t.grandTotal);
 }
 
 // ================= 5. CHECKOUT =================
@@ -1132,7 +1308,7 @@ window.addEventListener('beforeunload', e => { if (cart.length) { e.preventDefau
 window.onload = () => {
   loadData();
   $('header-shop-name').textContent = appData.settings.shopName || 'ร้านค้าปลีกของฉัน';
-  switchTab('pos'); updateClock(); setInterval(updateClock, 1000); updateInstallBannerVisibility();
+  applyTheme(document.documentElement.dataset.theme || 'light'); switchTab('pos'); updateClock(); setInterval(updateClock, 1000); updateInstallBannerVisibility();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   const lb = localStorage.getItem('smart_pos_last_backup');
   if (appData.sales.length && (!lb || Date.now() - new Date(lb) > 7 * 864e5)) setTimeout(() => showToast('แนะนำให้สำรองข้อมูล (ไปที่ ตั้งค่า > สำรองข้อมูล)', 'warning'), 1500);
