@@ -188,6 +188,16 @@ body.antialiased{color:var(--ink)}
 :root[data-theme=dark] body .text-indigo-900,:root[data-theme=dark] body .text-blue-900{color:#c7ccff}
 :root[data-theme=dark] body .text-emerald-800{color:#99f6e4}
 body .modal>div>.bg-slate-900:first-child,body .modal>div>div.bg-slate-900{background:linear-gradient(135deg,color-mix(in srgb,var(--a1) 70%,#0b1030),color-mix(in srgb,var(--a2) 70%,#0b1030))}
+/* --- print fix: strip glass/transform so the receipt is not trapped inside the modal --- */
+@media print{
+  html,body{height:auto!important;background:#fff!important;overflow:visible!important}
+  body::before{display:none!important}
+  .modal,.modal>div,.modal .bg-white{position:static!important;display:block!important;inset:auto!important;transform:none!important;animation:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow:visible!important;max-height:none!important;height:auto!important;width:auto!important;max-width:none!important;background:transparent!important;box-shadow:none!important;border:0!important;padding:0!important;margin:0!important}
+  .modal:not(#modal-receipt){display:none!important}
+  #printable-receipt{position:static!important;display:block!important;width:72mm!important;margin:0 auto!important;padding:2mm!important;overflow:visible!important;max-height:none!important;background:#fff!important;color:#000!important;font-size:12px!important}
+  #printable-receipt *{color:#000!important;background:transparent!important;box-shadow:none!important;border-color:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  #toast-container,.dock{display:none!important}
+}
 </style>
 </head>
 <body data-tab="pos" class="text-slate-800 antialiased flex flex-col min-h-screen">
